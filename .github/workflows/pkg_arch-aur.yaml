@@ -46,6 +46,8 @@ jobs:
       # serial, so we do not open parallel SSH sessions against the AUR
       max-parallel: 1
       matrix:
+        # assets: '' equals the action's default (it checks `-n "$assets"`), so
+        # mql and cnspec publish only PKGBUILD and .SRCINFO, as before.
         include:
           - pkg: mql
             assets: ''
@@ -98,7 +100,9 @@ jobs:
           assets: ${{ matrix.assets }}
       - name: Wait before attempt 2
         if: ${{ !inputs.skip && steps.publish1.outcome == 'failure' }}
-        run: sleep 30
+        run: |
+          echo "::warning::AUR publish attempt 1 failed, retrying in 30s"
+          sleep 30
       - name: Publish ${{ matrix.pkg }} to AUR (attempt 2)
         id: publish2
         if: ${{ !inputs.skip && steps.publish1.outcome == 'failure' }}
@@ -107,7 +111,9 @@ jobs:
         with: *aur-publish
       - name: Wait before attempt 3
         if: ${{ !inputs.skip && steps.publish2.outcome == 'failure' }}
-        run: sleep 90
+        run: |
+          echo "::warning::AUR publish attempt 2 failed, retrying in 90s"
+          sleep 90
       - name: Publish ${{ matrix.pkg }} to AUR (attempt 3)
         id: publish3
         if: ${{ !inputs.skip && steps.publish2.outcome == 'failure' }}
