@@ -87,12 +87,14 @@ jobs:
         id: publish1
         if: ${{ !inputs.skip }}
         continue-on-error: true
+        # a hung SSH session counts as a failed attempt instead of blocking the job
+        timeout-minutes: 10
         uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
         # YAML anchor: GitHub Actions officially supports anchors/aliases in
         # workflow files (since Sept 2025), and actionlint validates them.
         # Attempts 2 and 3 reuse these inputs via `*aur-publish`, so the three
-        # attempts cannot drift apart. Step-level keys (if, continue-on-error)
-        # are not part of the anchor; each attempt sets its own.
+        # attempts cannot drift apart. Step-level keys (if, continue-on-error,
+        # timeout-minutes) are not part of the anchor; each attempt sets its own.
         with: &aur-publish
           pkgname: ${{ matrix.pkg }}
           pkgbuild: packages/archlinux/${{ matrix.pkg }}/PKGBUILD
@@ -113,21 +115,25 @@ jobs:
         id: publish2
         if: ${{ !inputs.skip && steps.publish1.outcome == 'failure' }}
         continue-on-error: true
+        # a hung SSH session counts as a failed attempt instead of blocking the job
+        timeout-minutes: 10
         uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
         with: *aur-publish
       - name: Wait before attempt 3
-        if: ${{ !inputs.skip && steps.publish2.outcome == 'failure' }}
+        if: ${{ !inputs.skip && steps.publish1.outcome == 'failure' && steps.publish2.outcome == 'failure' }}
         run: |
           echo "::warning::AUR publish attempt 2 failed, retrying in 90s"
           sleep 90
       # Final attempt, and the guard for "all attempts failed": it only runs
-      # when attempts 1 and 2 both failed, and it deliberately has NO
-      # continue-on-error, so its failure fails the job (and build-arch, which
-      # shows as failed in the release Slack summary). A separate "fail if all
-      # failed" step would duplicate this condition. Do not add
-      # continue-on-error here.
+      # when attempts 1 and 2 both failed (both checked explicitly), and it
+      # deliberately has NO continue-on-error, so its failure fails the job
+      # (and build-arch, which shows as failed in the release Slack summary).
+      # A separate "fail if all failed" step would duplicate this condition.
+      # Do not add continue-on-error here.
       - name: Publish ${{ matrix.pkg }} to AUR (attempt 3)
         id: publish3
-        if: ${{ !inputs.skip && steps.publish2.outcome == 'failure' }}
+        if: ${{ !inputs.skip && steps.publish1.outcome == 'failure' && steps.publish2.outcome == 'failure' }}
+        # a hung SSH session counts as a failed attempt instead of blocking the job
+        timeout-minutes: 10
         uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
         with: *aur-publish
