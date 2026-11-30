@@ -91,7 +91,10 @@ jobs:
         timeout-minutes: 10
         uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
         # YAML anchor: GitHub Actions officially supports anchors/aliases in
-        # workflow files (since Sept 2025), and actionlint validates them.
+        # workflow files, enabled for all repositories since 2025-09-18:
+        # https://github.blog/changelog/2025-09-18-actions-yaml-anchors-and-non-public-workflow-templates/
+        # Documented under "Reusing workflow configurations" in the Actions docs.
+        # actionlint validates them as well.
         # Attempts 2 and 3 reuse these inputs via `*aur-publish`, so the three
         # attempts cannot drift apart. Step-level keys (if, continue-on-error,
         # timeout-minutes) are not part of the anchor; each attempt sets its own.
@@ -130,6 +133,11 @@ jobs:
       # (and build-arch, which shows as failed in the release Slack summary).
       # A separate "fail if all failed" step would duplicate this condition.
       # Do not add continue-on-error here.
+      # Why `== 'failure'` and not `!= 'success'`: once attempt 1 has failed,
+      # attempt 2 always runs (its only other gate is !inputs.skip, which also
+      # gates this step), so its outcome is success or failure, never skipped.
+      # On cancellation no further steps without always() run anyway.
+      # `!= 'success'` would also match `skipped`, which never means "failed".
       - name: Publish ${{ matrix.pkg }} to AUR (attempt 3)
         id: publish3
         if: ${{ !inputs.skip && steps.publish1.outcome == 'failure' && steps.publish2.outcome == 'failure' }}
