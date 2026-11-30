@@ -40,7 +40,23 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
-    name: 'Generate & Locally Commit PKGBUILDs'
+    name: 'Publish ${{ matrix.pkg }} to AUR'
+    strategy:
+      fail-fast: false
+      # serial, so we do not open parallel SSH sessions against the AUR
+      max-parallel: 1
+      matrix:
+        include:
+          - pkg: mql
+            assets: ''
+          - pkg: cnspec
+            assets: ''
+          - pkg: mondoo
+            assets: |
+              packages/archlinux/mondoo/mondoo.sh
+              packages/archlinux/mondoo/LICENSE.html
+              packages/archlinux/mondoo/OSS-LICENSES.tar.xz
+              packages/archlinux/mondoo/mondoo.service
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,57 +64,52 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: '>=1.17.0'
-      - name: Execute generator (make update)
+      - name: Execute generator (make update-<pkg>)
+        env:
+          PKG: ${{ matrix.pkg }}
         run: |
           cd packages/archlinux
-          make update
-      - name: 'DEBUG: Show generated package versions'
+          make "update-${PKG}"
+      - name: 'DEBUG: Show generated package version'
+        env:
+          PKG: ${{ matrix.pkg }}
         run: |
           cd packages/archlinux
-          echo "mql: $(grep originalVersion= mql/PKGBUILD)"
-          echo "cnspec: $(grep originalVersion= cnspec/PKGBUILD)"
-          echo "mondoo: $(grep originalVersion= mondoo/PKGBUILD)"
-      - name: Publish mql AUR package
+          echo "${PKG}: $(grep originalVersion= "${PKG}/PKGBUILD")"
+      # The AUR occasionally closes SSH connections ("Connection closed by ... port 22",
+      # seen for mql and cnspec in v14.15.0). Retry the push up to three times with a
+      # growing pause. Only the last attempt is allowed to fail the job, so the job
+      # turns red when all attempts fail. Retrying is safe: the action clones fresh
+      # and skips the commit if nothing changed.
+      - name: Publish ${{ matrix.pkg }} to AUR (attempt 1)
+        id: publish1
         if: ${{ !inputs.skip }}
         continue-on-error: true
         uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
-        with:
-          pkgname: mql
-          pkgbuild: packages/archlinux/mql/PKGBUILD
+        with: &aur-publish
+          pkgname: ${{ matrix.pkg }}
+          pkgbuild: packages/archlinux/${{ matrix.pkg }}/PKGBUILD
           commit_username: ${{ secrets.AUR_USERNAME }}
           commit_email: ${{ secrets.AUR_EMAIL }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: ${{ inputs.version }}
           ssh_keyscan_types: rsa,ecdsa,ed25519
           force_push: 'true'
-      - name: Publish cnspec AUR package
-        if: ${{ !inputs.skip }}
+          assets: ${{ matrix.assets }}
+      - name: Wait before attempt 2
+        if: ${{ !inputs.skip && steps.publish1.outcome == 'failure' }}
+        run: sleep 30
+      - name: Publish ${{ matrix.pkg }} to AUR (attempt 2)
+        id: publish2
+        if: ${{ !inputs.skip && steps.publish1.outcome == 'failure' }}
         continue-on-error: true
         uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
-        with:
-          pkgname: cnspec
-          pkgbuild: packages/archlinux/cnspec/PKGBUILD
-          commit_username: ${{ secrets.AUR_USERNAME }}
-          commit_email: ${{ secrets.AUR_EMAIL }}
-          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          commit_message: ${{ inputs.version }}
-          ssh_keyscan_types: rsa,ecdsa,ed25519
-          force_push: 'true'
-      - name: Publish mondoo AUR package
-        if: ${{ !inputs.skip }}
-        continue-on-error: true
+        with: *aur-publish
+      - name: Wait before attempt 3
+        if: ${{ !inputs.skip && steps.publish2.outcome == 'failure' }}
+        run: sleep 90
+      - name: Publish ${{ matrix.pkg }} to AUR (attempt 3)
+        id: publish3
+        if: ${{ !inputs.skip && steps.publish2.outcome == 'failure' }}
         uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
-        with:
-          pkgname: mondoo
-          pkgbuild: packages/archlinux/mondoo/PKGBUILD
-          commit_username: ${{ secrets.AUR_USERNAME }}
-          commit_email: ${{ secrets.AUR_EMAIL }}
-          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          commit_message: ${{ inputs.version }}
-          ssh_keyscan_types: rsa,ecdsa,ed25519
-          force_push: 'true'
-          assets:
-            packages/archlinux/mondoo/mondoo.sh
-            packages/archlinux/mondoo/LICENSE.html
-            packages/archlinux/mondoo/OSS-LICENSES.tar.xz
-            packages/archlinux/mondoo/mondoo.service
+        with: *aur-publish
