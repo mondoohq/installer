@@ -25,6 +25,8 @@ mkdir ${PKG_NAME}
 #cp mondoo.sh ${PKG_NAME}/usr/bin/mondoo
 
 # Create Package Metadata (Control File):
+# Installed-Size must be an integer number of KiB with no unit (Debian Policy
+# 5.6.20). Strict parsers such as SUSE Manager / Uyuni reposync reject anything else.
 mkdir ${PKG_NAME}/DEBIAN
 cat > ${PKG_NAME}/DEBIAN/control <<EOF
 Package: ${PKG_NAME}
@@ -37,12 +39,17 @@ Description: Mondoo Metapackage for cnspec and mql
 Depends: cnspec (>= ${DEB_VERSION})
 Conflicts: cnquery
 Replaces: cnquery
-Installed-Size: 261 B
+Installed-Size: 1
 EOF
 
 # Build Package:
 echo "Building..."
 dpkg-deb -Zgzip --root-owner-group --build ${PKG_NAME}
+
+if ! dpkg-deb -f ${PKG_NAME}.deb Installed-Size | grep -qE '^[0-9]+$'; then
+  echo "ERROR: Installed-Size must be an integer number of KiB" >&2
+  exit 1
+fi
 
 # Check the created Deb:
 echo "Checking DPKG Contents:"
