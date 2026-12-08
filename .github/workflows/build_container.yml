@@ -64,6 +64,10 @@ jobs:
           image: tonistiigi/binfmt@sha256:d3b963f787999e6c0219a48dba02978769286ff61a5f4d26245cb6a6e5567ea3 # latest
           platforms: arm64,arm
 
+      - name: Set image build date
+        id: build_date
+        run: echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker BuildX
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -84,6 +88,16 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: root
+          labels: |
+            org.opencontainers.image.created=${{ steps.build_date.outputs.created }}
+            org.opencontainers.image.title=client
+            org.opencontainers.image.version=${{ needs.parse-inputs.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/mondoohq/installer
+            org.opencontainers.image.url=https://mondoo.com
+            org.opencontainers.image.documentation=https://mondoo.com/docs/
+            org.opencontainers.image.vendor=Mondoo, Inc.
+            org.opencontainers.image.licenses=BUSL-1.1
           tags: |
             mondoolabs/mondoo:${{ needs.parse-inputs.outputs.version }}
             mondoolabs/mondoo:${{ steps.semver.outputs.major }}
@@ -106,6 +120,16 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: root
+          labels: |
+            org.opencontainers.image.created=${{ steps.build_date.outputs.created }}
+            org.opencontainers.image.title=devkit
+            org.opencontainers.image.version=${{ needs.parse-inputs.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/mondoohq/installer
+            org.opencontainers.image.url=https://mondoo.com
+            org.opencontainers.image.documentation=https://mondoo.com/docs/
+            org.opencontainers.image.vendor=Mondoo, Inc.
+            org.opencontainers.image.licenses=BUSL-1.1
           tags: |
             mondoo/devkit:${{ needs.parse-inputs.outputs.version }}
             mondoo/devkit:${{ steps.semver.outputs.major }}
@@ -122,6 +146,16 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: rootless
+          labels: |
+            org.opencontainers.image.created=${{ steps.build_date.outputs.created }}
+            org.opencontainers.image.title=client
+            org.opencontainers.image.version=${{ needs.parse-inputs.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/mondoohq/installer
+            org.opencontainers.image.url=https://mondoo.com
+            org.opencontainers.image.documentation=https://mondoo.com/docs/
+            org.opencontainers.image.vendor=Mondoo, Inc.
+            org.opencontainers.image.licenses=BUSL-1.1
           tags: |
             mondoo/client:${{ needs.parse-inputs.outputs.version }}-rootless
             mondoo/client:${{ steps.semver.outputs.major }}-rootless
@@ -139,6 +173,16 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: root
+          labels: |
+            org.opencontainers.image.created=${{ steps.build_date.outputs.created }}
+            org.opencontainers.image.title=client
+            org.opencontainers.image.version=${{ needs.parse-inputs.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/mondoohq/installer
+            org.opencontainers.image.url=https://mondoo.com
+            org.opencontainers.image.documentation=https://mondoo.com/docs/
+            org.opencontainers.image.vendor=Mondoo, Inc.
+            org.opencontainers.image.licenses=BUSL-1.1
           tags: |
             mondoo/client:${{ needs.parse-inputs.outputs.version }}-ubi
             mondoo/client:${{ steps.semver.outputs.major }}-ubi
@@ -156,6 +200,16 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: rootless
+          labels: |
+            org.opencontainers.image.created=${{ steps.build_date.outputs.created }}
+            org.opencontainers.image.title=client
+            org.opencontainers.image.version=${{ needs.parse-inputs.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/mondoohq/installer
+            org.opencontainers.image.url=https://mondoo.com
+            org.opencontainers.image.documentation=https://mondoo.com/docs/
+            org.opencontainers.image.vendor=Mondoo, Inc.
+            org.opencontainers.image.licenses=BUSL-1.1
           tags: |
             mondoo/client:${{ needs.parse-inputs.outputs.version }}-ubi-rootless
             mondoo/client:${{ steps.semver.outputs.major }}-ubi-rootless
