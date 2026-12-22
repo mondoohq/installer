@@ -12,7 +12,8 @@ name: "Lint: WiX MSI sources"
 #
 # light does not care what the payload files contain, only that they exist, so
 # stubbing them gives a full link and full ICE validation in about a minute
-# without downloading a release.
+# without downloading a release. The stubs are small programs that exit 0, so
+# the x64 package can also be installed, upgraded and uninstalled here.
 # Called from Script Linting, which runs it after the cheap lints pass rather
 # than alongside them: this needs a Windows runner, and there is no sense
 # spinning one up for a branch that fails shellcheck.
@@ -51,15 +52,18 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Stub the payload binaries
-        shell: pwsh
+        # Windows PowerShell, because Add-Type in pwsh cannot emit an exe.
+        shell: powershell
         working-directory: packages/msi/msi
         run: |
           # light reads these to build the cab. It never inspects them, and
-          # ICE validation works on the database rather than the payload, so
-          # a placeholder links exactly like the real thing.
-          foreach ($f in 'cnspec.exe', 'mql.exe', 'cnquery.exe') {
-            Set-Content -Path $f -Value 'placeholder for WiX linting' -NoNewline
-          }
+          # ICE validation works on the database rather than the payload. They
+          # are real programs that exit 0 because the install test below runs
+          # the package, and its custom actions run cnspec.exe.
+          Add-Type -TypeDefinition 'public class Stub { public static void Main() {} }' `
+            -OutputAssembly "$PWD\cnspec.exe" -OutputType ConsoleApplication
+          Copy-Item cnspec.exe mql.exe
+          Copy-Item cnspec.exe cnquery.exe
 
       - name: candle
         shell: pwsh
@@ -88,3 +92,89 @@ jobs:
             product.wixobj -o "lint_${{ matrix.arch }}.msi"
           if ($LASTEXITCODE -ne 0) { throw "light failed" }
           Write-Host "linked and validated: $((Get-Item "lint_${{ matrix.arch }}.msi").Length) bytes"
+
+      # Behaviour, not just a linkable package. Only x64: the runner cannot
+      # install an arm64 MSI.
+      - name: Upgrade keeps the updater task, uninstall removes it and *.exe.old
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        working-directory: packages/msi/msi
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wix = 'C:\Program Files (x86)\WiX Toolset v3.14\bin'
+          $dir = 'C:\Program Files\Mondoo'
+
+          # An older package to upgrade from, so there is a major upgrade.
+          & "$wix\candle" -nologo -dMondooSKU="standard" -darch="x64" `
+            -dProductVersion="99.99.98" -dVersion="99.99.98" `
+            -ext WixUtilExtension -o old.wixobj Product.wxs
+          if ($LASTEXITCODE -ne 0) { throw "candle failed" }
+          & "$wix\light" -nologo -sval -cultures:en-us -loc en-us.wxl `
+            -ext WixUIExtension -ext WixUtilExtension old.wixobj -o old.msi
+          if ($LASTEXITCODE -ne 0) { throw "light failed" }
+
+          function Invoke-Msi($verb, $msi, $log) {
+            $msiArgs = "$verb `"$(Resolve-Path $msi)`" /qn /norestart /L*v `"$PWD\$log`""
+            $p = Start-Process msiexec.exe -ArgumentList $msiArgs -Wait -PassThru
+            # 3010: success, reboot required
+            if ($p.ExitCode -notin @(0, 3010)) {
+              Get-Content $log -Tail 80
+              throw "msiexec $verb $msi failed with exit code $($p.ExitCode)"
+            }
+          }
+
+          # Same name and folder as install.ps1 registers.
+          function Register-UpdaterTask {
+            Register-ScheduledTask -TaskName 'mondooUpdater' -TaskPath '\mondoo\' `
+              -Action (New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c exit 0') `
+              -Trigger (New-ScheduledTaskTrigger -Daily -At '03:00') | Out-Null
+          }
+
+          function Test-UpdaterTask {
+            [bool](Get-ScheduledTask -TaskName 'mondooUpdater' -TaskPath '\mondoo\' -ErrorAction SilentlyContinue)
+          }
+
+          # What a self-update leaves behind.
+          function New-Leftovers {
+            foreach ($f in 'cnspec.exe.old', 'mql.exe.old', 'cnquery.exe.old') {
+              Set-Content -Path "$dir\$f" -Value 'leftover'
+            }
+          }
+
+          New-Item -ItemType Directory -Force 'C:\ProgramData\Mondoo' | Out-Null
+          Set-Content 'C:\ProgramData\Mondoo\mondoo.yml' 'customer config'
+
+          Invoke-Msi '/i' 'old.msi' 'install-old.log'
+          Register-UpdaterTask
+          New-Leftovers
+
+          Invoke-Msi '/i' 'lint_x64.msi' 'upgrade.log'
+          if (-not (Test-UpdaterTask)) { throw 'a major upgrade removed the updater task' }
+          if (-not (Test-Path "$dir\cnspec.exe")) { throw 'cnspec.exe is missing after the upgrade' }
+
+          New-Leftovers
+          Invoke-Msi '/x' 'lint_x64.msi' 'uninstall.log'
+          if (Test-UpdaterTask) { throw 'uninstall left the updater task behind' }
+          if (Test-Path $dir) {
+            Get-ChildItem -Force $dir
+            throw "uninstall left $dir behind"
+          }
+          if (-not (Test-Path 'C:\ProgramData\Mondoo\mondoo.yml')) { throw 'uninstall removed the config' }
+
+          # No task to delete, and a leftover that is still locked: neither may
+          # fail the uninstall.
+          Invoke-Msi '/i' 'lint_x64.msi' 'install-again.log'
+          New-Leftovers
+          # Held by a child process: Restart Manager may close whatever holds it.
+          $ready = Join-Path $env:RUNNER_TEMP 'locked'
+          $hold = "`$f = [IO.File]::Open('$dir\cnspec.exe.old', 'Open', 'Read', 'None'); " +
+                  "Set-Content '$ready' ok; Start-Sleep 600"
+          $holder = Start-Process pwsh -ArgumentList '-NoProfile', '-Command', "`"$hold`"" -PassThru
+          try {
+            foreach ($i in 1..60) { if (Test-Path $ready) { break }; Start-Sleep 1 }
+            if (-not (Test-Path $ready)) { throw 'the leftover was never locked' }
+            Invoke-Msi '/x' 'lint_x64.msi' 'uninstall-locked.log'
+          } finally {
+            Stop-Process -Id $holder.Id -Force -ErrorAction SilentlyContinue
+          }
+          if (Test-Path "$dir\mql.exe.old") { throw 'uninstall left an unlocked leftover behind' }
