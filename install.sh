@@ -672,8 +672,17 @@ EOL
 # ----------------
 
 configure_debian_installer() {
-  if [ -x "$(command -v apt)" ]; then
+  if [ -x "$(command -v apt-get)" ]; then
     MONDOO_INSTALLER="apt"
+
+    # Scripts use apt-get: apt warns on stderr that its command line is not
+    # stable, and cron mails that. The options keep two defaults apt has and
+    # apt-get lacks: wait for a busy dpkg lock (unattended-upgrades) instead of
+    # failing, and do not leave the downloaded packages in the cache. Versions
+    # of apt that do not know an option ignore it.
+    apt_get() {
+      sudo_cmd apt-get -o DPkg::Lock::Timeout=120 -o APT::Keep-Downloaded-Packages=false "$@"
+    }
 
     apt_update() {
         APT_VERSION=$(dpkg-query --show --showformat '${Version}' apt)
@@ -697,40 +706,40 @@ configure_debian_installer() {
     mondoo_install() {
       if [ "${MONDOO_CHANNEL}" = "preview" ]; then
         purple_bold "\n* Installing prerequisites for Debian"
-        sudo_cmd apt update -y
-        sudo_cmd apt install -y ca-certificates curl
+        apt_get update -y
+        apt_get install -y ca-certificates curl
 
         purple_bold "\n* Fetching ${MONDOO_PRODUCT_NAME} from the ${MONDOO_CHANNEL} channel"
         fetch_channel_packages deb
         purple_bold "\n* Installing ${MONDOO_PRODUCT_NAME} ${MONDOO_LATEST_VERSION}"
-        # apt, not dpkg: given the files it resolves them against each other,
+        # apt-get, not dpkg: given the files it resolves them against each other,
         # where `dpkg -i` would need them in dependency order and would still
         # fail on anything they need from the distribution.
         # shellcheck disable=SC2086 # the package list is intentionally split
-        TERM=dumb sudo_cmd apt install -y ${MONDOO_CHANNEL_PACKAGES}
+        TERM=dumb apt_get install -y ${MONDOO_CHANNEL_PACKAGES}
         cleanup_channel_packages
         return
       fi
 
       purple_bold "\n* Installing prerequisites for Debian"
-      sudo_cmd apt update -y
-      sudo_cmd apt install -y apt-transport-https ca-certificates gnupg curl
+      apt_get update -y
+      apt_get install -y apt-transport-https ca-certificates gnupg curl
       apt_update
 
       purple_bold "\n* Installing ${MONDOO_PRODUCT_NAME}"
-      sudo_cmd apt update -y && TERM=dumb sudo_cmd apt install -y ${MONDOO_PKG_NAME}
+      apt_get update -y && TERM=dumb apt_get install -y ${MONDOO_PKG_NAME}
     }
 
     mondoo_update() {
       # Always update GPG Key & Apt Source for Freshness
       apt_update
-      sudo_cmd apt update -y && TERM=dumb sudo_cmd apt --only-upgrade install -y ${MONDOO_PKG_NAME}
+      apt_get update -y && TERM=dumb apt_get --only-upgrade install -y ${MONDOO_PKG_NAME}
     }
 
   else
     MONDOO_INSTALLER="apt"
     mondoo_install() {
-      red "Mondoo uses APT to install on Debian Linux, but we could not find the 'apt' command in your path (\$PATH)."
+      red "Mondoo uses APT to install on Debian Linux, but we could not find the 'apt-get' command in your path (\$PATH)."
       fail
     }
     mondoo_update() { mondoo_install "$@"; }
