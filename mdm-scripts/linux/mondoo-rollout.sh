@@ -28,7 +28,7 @@ if [ "$DISTRIBUTION" = "Darwin" ]; then
     echo "macos is not supported"
     exit 1
 elif [ -f /etc/debian_version ] || [ "$DISTRIBUTION" == "Debian" ] || [ "$DISTRIBUTION" == "Ubuntu" ]; then
-    echo $'#!/bin/sh\napt-get update && apt-get -o DPkg::Lock::Timeout=120 -o APT::Keep-Downloaded-Packages=false --only-upgrade install -y mondoo' >/etc/cron.weekly/mondoo-update
+    echo $'#!/bin/sh\napt-get -o DPkg::Lock::Timeout=120 update && apt-get -o DPkg::Lock::Timeout=120 -o APT::Keep-Downloaded-Packages=false --only-upgrade install -y mondoo' >/etc/cron.weekly/mondoo-update
 elif [ -f /etc/redhat-release ] || [ "$DISTRIBUTION" == "RedHat" ] || [ "$DISTRIBUTION" == "CentOS" ] || [ "$DISTRIBUTION" == "Amazon" ] || [ "$DISTRIBUTION" == "AlmaLinux" ] || [ "$DISTRIBUTION" == "Rocky Linux" ] || [ "$DISTRIBUTION" == "Fedora" ]; then
     echo $'#!/bin/sh\nyum update -y mondoo' >/etc/cron.weekly/mondoo-update
 elif [ -f /etc/photon-release ] || [ "$DISTRIBUTION" == "Photon" ]; then

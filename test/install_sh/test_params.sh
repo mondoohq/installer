@@ -318,7 +318,7 @@ result=$(capture_apt mondoo_install preview)
 assert_contains "preview installs the files with apt-get" "$result" "$_apt_get install -y /tmp/mondoo.deb"
 
 result=$(grep 'cron.weekly/mondoo-update' "${SCRIPT_DIR}/../../mdm-scripts/linux/mondoo-rollout.sh")
-assert_contains "MDM rollout cron job uses apt-get" "$result" "apt-get update && apt-get "
+assert_contains "MDM rollout cron job uses apt-get" "$result" "apt-get -o DPkg::Lock::Timeout=120 update && apt-get "
 assert_not_contains "MDM rollout cron job never runs apt" "$result" "apt "
 
 # capture_autoupdater runs install.sh's real autoupdater() with sudo_cmd
