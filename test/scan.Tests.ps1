@@ -1,4 +1,4 @@
-# Copyright Mondoo, Inc. 2026
+# Copyright Mondoo, Inc. 2025, 2026
 # SPDX-License-Identifier: BUSL-1.1
 
 # Pester v5 tests for mdm-scripts/windows/scan.ps1.
