@@ -342,6 +342,11 @@ result=$(capture_autoupdater Debian "")
 assert_not_contains "no proxy means no export" "$result" "https_proxy"
 assert_contains "no proxy still writes the updater" "$result" "install.mondoo.com/sh"
 
+# Test 20a: the job stops before the download when cnspec has been removed, or
+# the weekly run would install it again.
+before_download=$(printf '%s\n' "$result" | sed '/^curl /,$d')
+assert_contains "cron job checks for cnspec before the download" "$before_download" "command -v /usr/bin/cnspec >/dev/null || exit 0"
+
 # Test 21: on macOS the proxy goes into EnvironmentVariables, not
 # ProgramArguments, so it stays out of `ps` and launchd's job listing.
 result=$(capture_autoupdater macOS "http://proxy:3128")

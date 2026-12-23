@@ -1201,6 +1201,9 @@ EOL
   elif [ "$OS" = "RedHat" ] || [ "$OS" = "Debian" ] || [ "$OS" = "Suse" ]; then
     sudo_cmd tee /etc/cron.weekly/mondoo-update >/dev/null <<EOL
 #!/bin/sh
+# Update only. The install script does a full install when cnspec is missing,
+# which would bring back a removed package.
+command -v /usr/bin/cnspec >/dev/null || exit 0
 ${_updater_proxy_env}
 date > /var/log/mondoo-updater.log
 curl -sSL https://install.mondoo.com/sh | bash -s -- -s enable >> /var/log/mondoo-updater.log
