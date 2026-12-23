@@ -1173,6 +1173,8 @@ autoupdater() {
         <dict>
                 <key>PATH</key>
                 <string>/bin:/usr/bin:/usr/local/bin</string>
+                <key>MONDOO_UPDATE_ONLY</key>
+                <string>true</string>
 ${_updater_proxy_plist}
         </dict>
         <key>ProgramArguments</key>
@@ -1356,6 +1358,14 @@ if [ $MONDOO_INSTALLED = true ]; then
   purple_bold "\n* ${MONDOO_PRODUCT_NAME} is already installed. Updating Mondoo..."
   mondoo_update "$@";
   finalize_setup
+  _exit_ok=true
+  exit 0
+fi
+
+# Set by the macOS auto updater job. A job that outlives cnspec must not bring
+# back the removed package.
+if [ "${MONDOO_UPDATE_ONLY:-}" = "true" ]; then
+  purple_bold "\n* ${MONDOO_BINARY} is not installed, nothing to update."
   _exit_ok=true
   exit 0
 fi

@@ -354,6 +354,10 @@ assert_contains "plist sets https_proxy" "$result" "<key>https_proxy</key>"
 assert_contains "plist sets http_proxy" "$result" "<key>http_proxy</key>"
 assert_not_contains "plist does not pass -x" "$result" "<string>-x</string>"
 
+# Test 21a: the job runs the install script in update-only mode, so it does not
+# install a removed cnspec again.
+assert_contains "plist sets update-only mode" "$result" "<key>MONDOO_UPDATE_ONLY</key>"
+
 # Test 22: the pkg install copies the updater into /Library/Mondoo/bin, so
 # make sure the directory is there rather than trusting the package for it.
 result=$(capture_autoupdater macOS "" pkg)
