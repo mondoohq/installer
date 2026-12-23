@@ -89,7 +89,7 @@ createInstallationDirectory() {
 
 copyDarwinDirectory(){
   createInstallationDirectory
-  cp -r $SCRIPTPATH/darwin ${TARGET_DIRECTORY}/
+  cp -R $SCRIPTPATH/darwin ${TARGET_DIRECTORY}/
   chmod -R 755 ${TARGET_DIRECTORY}/darwin/scripts
   chmod -R 755 ${TARGET_DIRECTORY}/darwin/Resources
   chmod 755 ${TARGET_DIRECTORY}/darwin/Distribution
