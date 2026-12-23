@@ -342,12 +342,21 @@ result=$(capture_autoupdater Debian "")
 assert_not_contains "no proxy means no export" "$result" "https_proxy"
 assert_contains "no proxy still writes the updater" "$result" "install.mondoo.com/sh"
 
+# Test 20a: the job stops before the download when cnspec has been removed, or
+# the weekly run would install it again.
+before_download=$(printf '%s\n' "$result" | sed '/^curl /,$d')
+assert_contains "cron job checks for cnspec before the download" "$before_download" "command -v /usr/bin/cnspec >/dev/null || exit 0"
+
 # Test 21: on macOS the proxy goes into EnvironmentVariables, not
 # ProgramArguments, so it stays out of `ps` and launchd's job listing.
 result=$(capture_autoupdater macOS "http://proxy:3128")
 assert_contains "plist sets https_proxy" "$result" "<key>https_proxy</key>"
 assert_contains "plist sets http_proxy" "$result" "<key>http_proxy</key>"
 assert_not_contains "plist does not pass -x" "$result" "<string>-x</string>"
+
+# Test 21a: the job runs the install script in update-only mode, so it does not
+# install a removed cnspec again.
+assert_contains "plist sets update-only mode" "$result" "<key>MONDOO_UPDATE_ONLY</key>"
 
 # Test 22: the pkg install copies the updater into /Library/Mondoo/bin, so
 # make sure the directory is there rather than trusting the package for it.
