@@ -18,7 +18,7 @@ jobs:
     name: Run PowerShell install script
     runs-on: windows-2025
     # Dependabot runs do not get the repository's secrets -- they get the
-    # separate dependabot secret store -- so MONDOO_TOKEN arrives empty and
+    # separate dependabot secret store -- so the registration token arrives empty and
     # this job cannot do the one thing it exists to do. Skipping is the fix
     # rather than granting the secret: a registration token reachable from
     # dependency-update branches is exactly the exposure that restriction
@@ -51,13 +51,13 @@ jobs:
       - name: Verify the registration token is available
         shell: powershell
         env:
-          REGISTRATION_TOKEN: ${{ secrets.MONDOO_TOKEN }}
+          REGISTRATION_TOKEN: ${{ secrets.INSTALL_TEST_MONDOO_REGISTRATION_TOKEN }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:REGISTRATION_TOKEN)) {
-            Write-Output "::error::MONDOO_TOKEN is empty. This job registers a client with Mondoo Platform and cannot run without it. Runs that do not receive repository secrets -- forks, and dependabot before the guard above -- cannot pass this job."
+            Write-Output "::error::INSTALL_TEST_MONDOO_REGISTRATION_TOKEN is empty. This job registers a client with Mondoo Platform and cannot run without it. Runs that do not receive repository secrets -- forks, and dependabot before the guard above -- cannot pass this job."
             exit 1
           }
-          Write-Output "MONDOO_TOKEN is present"
+          Write-Output "INSTALL_TEST_MONDOO_REGISTRATION_TOKEN is present"
 
       - name: Test download.ps1 PowerShell script
         shell: powershell
@@ -108,7 +108,7 @@ jobs:
       - name: Install mondoo package
         shell: powershell
         env:
-          REGISTRATION_TOKEN: ${{ secrets.MONDOO_TOKEN }}
+          REGISTRATION_TOKEN: ${{ secrets.INSTALL_TEST_MONDOO_REGISTRATION_TOKEN }}
         run: |
           Write-Output "Download and install the mondoo MSI package"
           Import-Module ./install.ps1
@@ -172,7 +172,7 @@ jobs:
       - name: Test scan.ps1 PowerShell script
         shell: powershell
         env:
-          REGISTRATION_TOKEN: ${{ secrets.MONDOO_TOKEN }}
+          REGISTRATION_TOKEN: ${{ secrets.INSTALL_TEST_MONDOO_REGISTRATION_TOKEN }}
         run: |
           Write-Output "Download cnspec client"
           ./download.ps1 -Path 'C:\Users\Public'
