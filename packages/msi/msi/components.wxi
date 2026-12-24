@@ -81,6 +81,11 @@
         <Environment Id="PATH" Name="PATH" Value="[INSTALLLOCATION]" Permanent="yes" Part="last" Action="set" System="yes" />
         <!-- Mondoo Binary -->
         <File Id="ApplicationFileEXE" Source="cnspec.exe" />
+        <!-- A self-update renames the running binary to <name>.exe.old and
+             writes the new one in its place. Windows Installer does not own the
+             renamed file, so without this it stays behind on uninstall and
+             keeps the install folder with it. -->
+        <RemoveFile Id="SelfUpdateLeftovers" Name="*.exe.old" On="uninstall" />
         <!-- Install the Service -->
 
         <ServiceInstall Id="ServiceInstaller" Type="ownProcess" Vital="yes" Name="Mondoo" DisplayName="Mondoo"
