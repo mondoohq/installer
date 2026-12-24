@@ -220,7 +220,9 @@ If (-not (Test-Path -Path "$($ConfigFile)")) {
 
 try {
   info " * Execute $Product Client"
-  & $program @("scan", "--config", "$($configFile)")
+  # Name the target. Without it, cnspec 12 and earlier exit 0 without scanning
+  # once the os provider is version 14 or later.
+  & $program @("scan", "local", "--config", "$($configFile)")
 }
 catch {
   fail "Cnspec scan failed"

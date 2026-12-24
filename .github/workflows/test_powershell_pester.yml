@@ -6,6 +6,7 @@ on:
     paths:
       - "install.ps1"
       - "download.ps1"
+      - "mdm-scripts/windows/scan.ps1"
       - "test/**.Tests.ps1"
       - ".github/workflows/test_powershell_pester.yml"
 
