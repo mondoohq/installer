@@ -21,5 +21,17 @@
                 Execute="deferred"
                 Impersonate="no"
                 Return="ignore" />
+  <!--
+    install.ps1 registers the updater as \Mondoo\MondooUpdater. The package did
+    not create the task, so Windows Installer does not remove it on its own.
+    Return="ignore" because schtasks fails when there is no such task, which is
+    normal for a machine installed without -UpdateTask.
+  -->
+  <CustomAction Id="RemoveMondooUpdaterTask"
+                Directory="System64Folder"
+                ExeCommand="&quot;[System64Folder]schtasks.exe&quot; /Delete /TN &quot;\Mondoo\MondooUpdater&quot; /F"
+                Execute="deferred"
+                Impersonate="no"
+                Return="ignore" />
   <CustomAction Id="MutualExclusiveError" Error="Cannot install Mondoo (standard) and Mondoo Enterprise"/>
 </Include>

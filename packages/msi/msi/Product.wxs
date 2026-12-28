@@ -102,6 +102,10 @@
       <Custom Action="RegisterMondooAgent" Before="MigrateMondooConfiguration"><![CDATA[REGISTRATIONTOKEN <> "" AND NOT Installed]]></Custom>
       <Custom Action="MigrateMondooConfiguration" Before="InstallServices"><![CDATA[NOT REMOVE]]></Custom>
       <Custom Action="ConfigureMondooServiceRecovery" After="StartServices"><![CDATA[NOT REMOVE]]></Custom>
+      <!-- A real uninstall only. A major upgrade also removes the old product
+           with REMOVE="ALL", and the updater task, which is what runs that
+           upgrade, has to survive it. -->
+      <Custom Action="RemoveMondooUpdaterTask" Before="InstallFinalize"><![CDATA[REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE]]></Custom>
     </InstallExecuteSequence>
     <!-- Ensure packages cannot be installed twice -->
     <!-- https://stackoverflow.com/questions/7656509/wix-msi-how-to-avoid-installing-same-msi-twice -->
