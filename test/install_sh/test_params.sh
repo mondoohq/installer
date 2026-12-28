@@ -266,6 +266,61 @@ result=$(capture_sudo_cmd "" apt update)
 assert_contains "sudo_cmd without proxy is plain sudo" "$result" "sudo apt update"
 assert_not_contains "sudo_cmd without proxy does not use env" "$result" "env"
 
+# capture_apt runs the real configure_debian_installer() with apt and apt-get
+# on PATH, and logs what it would run as root.
+capture_apt() {
+  _action="$1"
+  _channel="$2"
+  (
+    _fake_bin="$(mktemp -d)"
+    printf '#!/bin/sh\n' > "${_fake_bin}/apt"
+    cp "${_fake_bin}/apt" "${_fake_bin}/apt-get"
+    cp "${_fake_bin}/apt" "${_fake_bin}/dpkg-query"
+    chmod +x "${_fake_bin}/apt" "${_fake_bin}/apt-get" "${_fake_bin}/dpkg-query"
+    PATH="${_fake_bin}:$PATH"
+    _log="${_fake_bin}/log"
+
+    # shellcheck disable=SC2034 # consumed by the eval'd functions
+    MONDOO_CHANNEL="$_channel"
+    # shellcheck disable=SC2034 # consumed by the eval'd functions
+    MONDOO_PKG_NAME="mondoo"
+    purple_bold() { :; }
+    curl() { :; }
+    dpkg() { return 1; }
+    # shellcheck disable=SC2034 # consumed by the eval'd functions
+    fetch_channel_packages() { MONDOO_CHANNEL_PACKAGES="/tmp/mondoo.deb"; }
+    cleanup_channel_packages() { :; }
+    sudo_cmd() { printf '%s\n' "$*" >> "$_log"; }
+
+    eval "$(sed -n '/^configure_debian_installer()/,/^}$/p' "$INSTALL_SH")"
+    configure_debian_installer
+    "$_action" >/dev/null
+    cat "$_log"
+    rm -rf "$_fake_bin"
+  )
+}
+
+printf '\n==> Testing that Debian installs use apt-get\n\n'
+
+# apt prints "does not have a stable CLI interface" on stderr when scripted, so
+# the weekly update job would mail it.
+_apt_get="apt-get -o DPkg::Lock::Timeout=120 -o APT::Keep-Downloaded-Packages=false"
+for _case in mondoo_install:stable mondoo_update:stable mondoo_install:preview; do
+  result=$(capture_apt "${_case%:*}" "${_case#*:}")
+  assert_contains "$_case refreshes with apt-get" "$result" "$_apt_get update -y"
+  assert_not_contains "$_case never runs apt" "$result" "apt "
+done
+result=$(capture_apt mondoo_install stable)
+assert_contains "install uses apt-get" "$result" "$_apt_get install -y mondoo"
+result=$(capture_apt mondoo_update stable)
+assert_contains "update only upgrades" "$result" "$_apt_get --only-upgrade install -y mondoo"
+result=$(capture_apt mondoo_install preview)
+assert_contains "preview installs the files with apt-get" "$result" "$_apt_get install -y /tmp/mondoo.deb"
+
+result=$(grep 'cron.weekly/mondoo-update' "${SCRIPT_DIR}/../../mdm-scripts/linux/mondoo-rollout.sh")
+assert_contains "MDM rollout cron job uses apt-get" "$result" "apt-get -o DPkg::Lock::Timeout=120 update && apt-get "
+assert_not_contains "MDM rollout cron job never runs apt" "$result" "apt "
+
 # capture_autoupdater runs install.sh's real autoupdater() with sudo_cmd
 # passed through and `tee` capturing stdin, so the assertions below see the
 # exact bytes that would land in the cron job or the launchd plist. The
