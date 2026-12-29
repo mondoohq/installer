@@ -207,3 +207,60 @@ Describe 'Installer output' {
         $src | Should -Not -Match 'console\.mondoo\.com'
     }
 }
+
+# The System32 cleanup removes an old binary only when this says the signer is Mondoo,
+# so a wrong yes deletes a file that is not ours and a wrong no leaves the old copy
+# ahead of the supported install in PATH. The subjects are written the way .NET renders
+# X509Certificate2.Subject.
+Describe 'Test-MondooSignerSubject' {
+
+    BeforeAll {
+        $fnAst = $ast.Find(
+            {
+                param($node)
+                ($node -is [System.Management.Automation.Language.FunctionDefinitionAst]) -and
+                ($node.Name -eq 'Test-MondooSignerSubject')
+            }, $true)
+
+        if (-not $fnAst) {
+            throw 'Test-MondooSignerSubject was not found in install.ps1.'
+        }
+
+        . ([scriptblock]::Create($fnAst.Extent.Text))
+    }
+
+    It 'accepts releases signed with <Certificate>' -ForEach @(
+        @{ Certificate = 'DigiCert'; Subject = 'CN="Mondoo, Inc", O="Mondoo, Inc", L=Cary, S=North Carolina, C=US' }
+        @{ Certificate = 'Azure Trusted Signing'; Subject = 'CN="Mondoo, Inc.", O="Mondoo, Inc.", L=Cary, S=North Carolina, C=US' }
+    ) {
+        Test-MondooSignerSubject -Subject $Subject | Should -BeTrue
+    }
+
+    It 'rejects <Why>' -ForEach @(
+        @{ Why = 'another company'; Subject = 'CN=Contoso Ltd, O=Contoso Ltd, L=Cary, S=North Carolina, C=US' }
+        @{ Why = 'our name in CN only'; Subject = 'CN="Mondoo, Inc", O=Contoso Ltd, C=US' }
+        @{ Why = 'our name in OU and L only'; Subject = 'CN=Contoso Ltd, OU="Mondoo, Inc", O=Contoso Ltd, L="Mondoo, Inc.", C=US' }
+        @{ Why = 'a longer company name'; Subject = 'CN="Mondoo, Incorporated Foo", O="Mondoo, Incorporated Foo", C=US' }
+        @{ Why = 'a name that continues after ours'; Subject = 'CN=x, O="Mondoo, Inc. Foo", C=US' }
+        @{ Why = 'a name that ends with ours'; Subject = 'CN=x, O="Not Mondoo, Inc.", C=US' }
+        @{ Why = 'an O= spelled out inside CN'; Subject = 'CN="O=Mondoo, Inc.", O=Contoso Ltd, C=US' }
+        @{ Why = 'a quoted O= spelled out inside CN'; Subject = 'CN="x, O=""Mondoo, Inc""", O=Contoso Ltd, C=US' }
+        @{ Why = 'an empty subject'; Subject = '' }
+    ) {
+        Test-MondooSignerSubject -Subject $Subject | Should -BeFalse
+    }
+
+    It 'is what the System32 cleanup decides with' {
+        $cleanup = $ast.Find(
+            {
+                param($node)
+                ($node -is [System.Management.Automation.Language.FunctionDefinitionAst]) -and
+                ($node.Name -eq 'Remove-StaleSystem32MondooBinary')
+            }, $true)
+        $commands = $cleanup.FindAll(
+            { param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true) |
+            ForEach-Object { $_.GetCommandName() }
+
+        $commands | Should -Contain 'Test-MondooSignerSubject'
+    }
+}
