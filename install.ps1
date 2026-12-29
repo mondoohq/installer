@@ -318,12 +318,8 @@ function Install-Mondoo {
           continue
         }
 
-        # Require the certificate Organization (O=) field to be Mondoo — a
-        # substring match anywhere in the DN would accept certs where 'Mondoo'
-        # merely appears in CN/OU/L. Both the DigiCert and Azure Trusted
-        # Signing certificates used by Mondoo builds set O="Mondoo, Inc.".
         $subject = $sig.SignerCertificate.Subject
-        if ($subject -notmatch 'O="?Mondoo, Inc\.') {
+        if (-not (Test-MondooSignerSubject -Subject $subject)) {
           info "   Skipping $path — signed by '$subject', not a Mondoo, Inc. certificate. Leaving file in place for manual review."
           Write-CleanupLog "skipped path=`"$path`" reason=`"signer is not Mondoo, Inc.`" signer=`"$subject`""
           continue
@@ -786,6 +782,24 @@ $detectorYaml
     # reset erroractionpreference
     $erroractionpreference = $previous_erroractionpreference
   }
+}
+
+function Test-MondooSignerSubject {
+  # Is the Organization (O=) of this certificate subject exactly Mondoo?
+  #
+  # Releases signed with the DigiCert certificates say "Mondoo, Inc" (no period),
+  # releases signed with Azure Trusted Signing say "Mondoo, Inc.".
+  #
+  # The System32 cleanup deletes files on this answer, so it compares the whole O=
+  # value: not a prefix of it, and never CN, OU or L. .NET puts a value containing a
+  # comma in quotes and doubles any quote inside a value, so text within another
+  # field cannot pass for O="...".
+  [CmdletBinding()]
+  [OutputType([bool])]
+  param(
+    [string] $Subject
+  )
+  return $Subject -cmatch '(^|, )O="Mondoo, Inc\.?"(, |$)'
 }
 
 function Get-MondooUpdaterTaskArgument {
