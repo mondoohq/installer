@@ -125,7 +125,7 @@ jobs:
       # fetch a token for the mondoo-mergebot app
       - name: Generate token
         id: generate-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           # client-id accepts the same value as the old app-id input, see
           # https://github.com/actions/create-github-app-token/blob/v3.1.1/main.js#L21
@@ -134,7 +134,7 @@ jobs:
       - name: Release
         id: release
         if: ${{ needs.resolve-inputs.outputs.dry-run != 'true' }}
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ needs.parse-inputs.outputs.version }}
           generate_release_notes: true

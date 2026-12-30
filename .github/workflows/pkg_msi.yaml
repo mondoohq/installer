@@ -278,7 +278,7 @@ jobs:
           ./package.ps1 -version $mondooVersion -arch ${{ matrix.arch }}
 
       - name: Azure login
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
           client-id: ${{ secrets.TSIGN_AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.TSIGN_AZURE_TENANT_ID}}
@@ -513,7 +513,7 @@ jobs:
           path: dist
       - name: Authenticate with Google Cloud
         id: gauth
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           credentials_json: ${{secrets.GCP_CREDENTIALS}}
       - name: Set up Cloud SDK
