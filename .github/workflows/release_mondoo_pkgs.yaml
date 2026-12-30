@@ -71,7 +71,7 @@ jobs:
           sudo apt update && sudo apt install -y rpm gpg
 
       - name: Authenticate with GCloud
-        uses: "google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093" # v3.0.0
+        uses: "google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77" # v3.1.0
         with:
           credentials_json: "${{ secrets.GCP_CREDENTIALS }}"
 
@@ -132,7 +132,7 @@ jobs:
 
       - name: Upload files to GitHub Release Page
         if: ${{ !inputs.skip-publish }}
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ inputs.version }}
           files: helper/packages/*
@@ -185,7 +185,7 @@ jobs:
           fi
 
       - name: Repository Dispatch (Release)
-        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
+        uses: peter-evans/repository-dispatch@3f40440ec41d4ddbb8d5547227de8c83cd0ca85d # v4.0.2
         if: ${{ !inputs.skip-publish && steps.channel.outputs.stable == 'true' }}
         with:
           token: ${{ secrets.REPO_API_TOKEN }}
