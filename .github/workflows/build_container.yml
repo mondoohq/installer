@@ -64,6 +64,25 @@ jobs:
           image: tonistiigi/binfmt@sha256:d3b963f787999e6c0219a48dba02978769286ff61a5f4d26245cb6a6e5567ea3 # latest
           platforms: arm64,arm
 
+      # OCI labels shared by every image below; each build adds its own title.
+      - name: Set image labels
+        id: oci_labels
+        env:
+          IMAGE_VERSION: ${{ needs.parse-inputs.outputs.version }}
+        run: |
+          {
+            echo "labels<<EOF"
+            echo "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "org.opencontainers.image.version=${IMAGE_VERSION}"
+            echo "org.opencontainers.image.revision=${GITHUB_SHA}"
+            echo "org.opencontainers.image.source=https://github.com/mondoohq/installer"
+            echo "org.opencontainers.image.url=https://mondoo.com"
+            echo "org.opencontainers.image.documentation=https://mondoo.com/docs/"
+            echo "org.opencontainers.image.vendor=Mondoo, Inc."
+            echo "org.opencontainers.image.licenses=BUSL-1.1"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker BuildX
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -84,6 +103,9 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: root
+          labels: |
+            ${{ steps.oci_labels.outputs.labels }}
+            org.opencontainers.image.title=client
           tags: |
             mondoolabs/mondoo:${{ needs.parse-inputs.outputs.version }}
             mondoolabs/mondoo:${{ steps.semver.outputs.major }}
@@ -106,6 +128,9 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: root
+          labels: |
+            ${{ steps.oci_labels.outputs.labels }}
+            org.opencontainers.image.title=devkit
           tags: |
             mondoo/devkit:${{ needs.parse-inputs.outputs.version }}
             mondoo/devkit:${{ steps.semver.outputs.major }}
@@ -122,6 +147,9 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: rootless
+          labels: |
+            ${{ steps.oci_labels.outputs.labels }}
+            org.opencontainers.image.title=client
           tags: |
             mondoo/client:${{ needs.parse-inputs.outputs.version }}-rootless
             mondoo/client:${{ steps.semver.outputs.major }}-rootless
@@ -139,6 +167,9 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: root
+          labels: |
+            ${{ steps.oci_labels.outputs.labels }}
+            org.opencontainers.image.title=client
           tags: |
             mondoo/client:${{ needs.parse-inputs.outputs.version }}-ubi
             mondoo/client:${{ steps.semver.outputs.major }}-ubi
@@ -156,6 +187,9 @@ jobs:
           push: true
           build-args: VERSION=${{ needs.parse-inputs.outputs.version }}
           target: rootless
+          labels: |
+            ${{ steps.oci_labels.outputs.labels }}
+            org.opencontainers.image.title=client
           tags: |
             mondoo/client:${{ needs.parse-inputs.outputs.version }}-ubi-rootless
             mondoo/client:${{ steps.semver.outputs.major }}-ubi-rootless
