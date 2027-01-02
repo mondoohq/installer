@@ -1,4 +1,4 @@
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 
 # Covers the yum path on IBM Z against https://releases.mondoo.com/rpm/s390x.

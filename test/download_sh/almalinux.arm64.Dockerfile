@@ -1,4 +1,4 @@
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 
 # arm64v8/* is single-arch, so the platform is pinned here rather than left to
