@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 #
 # Every PowerShell file we ship or build with must keep a UTF-8 BOM and CRLF

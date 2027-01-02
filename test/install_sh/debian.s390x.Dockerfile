@@ -1,4 +1,4 @@
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 
 # Covers the apt path on IBM Z against the binary-s390x index of

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 
 # Test that the 'cnspec status' probe in install.sh can never hang the

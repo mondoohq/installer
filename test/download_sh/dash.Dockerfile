@@ -1,4 +1,4 @@
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 
 # The POSIX test of the set. Every other container reaches its shell by

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 
 # Test the -H flag of install.sh, which turns the hardened systemd settings for

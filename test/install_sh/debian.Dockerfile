@@ -1,4 +1,4 @@
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 
 # Debian 9, 10 and 11 are EOL; their repos have moved off the mirrors and

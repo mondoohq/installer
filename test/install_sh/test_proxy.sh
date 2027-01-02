@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright Mondoo, Inc. 2025, 2026
+# Copyright Mondoo, Inc. 2025, 2027
 # SPDX-License-Identifier: BUSL-1.1
 
 # Test that install.sh completes on a host whose ONLY route off the machine is
